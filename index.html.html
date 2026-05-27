@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Willy's English Adventure</title>
+    <!-- Tailwind CSS para el diseño responsivo moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron para estética arcade y Fredoka para el tono infantil -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka One', cursive;
+            background-color: #0b0c10;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .arcade-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Efectos Neon de Geometry Dash */
+        .neon-border-cyan {
+            box-shadow: 0 0 15px #00f0ff, inset 0 0 5px #00f0ff;
+            border: 2px solid #00f0ff;
+        }
+        .neon-border-pink {
+            box-shadow: 0 0 15px #ff007f, inset 0 0 5px #ff007f;
+            border: 2px solid #ff007f;
+        }
+        .neon-border-green {
+            box-shadow: 0 0 15px #39ff14, inset 0 0 5px #39ff14;
+            border: 2px solid #39ff14;
+        }
+        .neon-border-yellow {
+            box-shadow: 0 0 15px #fff000, inset 0 0 5px #fff000;
+            border: 2px solid #fff000;
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 5px #00f0ff, 0 0 15px #00f0ff;
+        }
+        .neon-text-pink {
+            text-shadow: 0 0 5px #ff007f, 0 0 15px #ff007f;
+        }
+        .neon-text-green {
+            text-shadow: 0 0 5px #39ff14, 0 0 15px #39ff14;
+        }
+        .neon-text-yellow {
+            text-shadow: 0 0 5px #fff000, 0 0 15px #fff000;
+        }
+        /* Fondos Dinámicos */
+        .neon-grid {
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 240, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 240, 255, 0.1) 1px, transparent 1px);
+            animation: gridMove 20s linear infinite;
+        }
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
+        }
+        /* Animaciones para el cubo de Willy */
+        @keyframes bounceWilly {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(0.95) rotate(5deg); }
+        }
+        .animate-willy {
+            animation: bounceWilly 2s ease-in-out infinite;
+        }
+        /* Partículas de Celebración */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: explode 0.8s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+        /* Tarjetas de Memoria */
+        .card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-[#0c0d14] text-white min-h-screen relative flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Fondo de Cuadrícula Neon Tipo Geometry Dash -->
+    <div class="fixed inset-0 neon-grid pointer-events-none z-0"></div>
+
+    <!-- Partículas ambientales flotando al fondo -->
+    <div id="ambient-particles" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- Barra Superior / Header de Estado -->
+    <header class="relative z-10 w-full bg-black/70 border-b border-[#00f0ff]/30 px-4 py-3 flex justify-between items-center">
+        <!-- Usuario y Nivel Actual -->
+        <div class="flex items-center space-x-3">
+            <!-- Icono de Cubo Custom de Willy -->
+            <div class="w-10 h-10 bg-gradient-to-br from-[#00f0ff] to-[#ff007f] rounded-lg border-2 border-white flex items-center justify-center shadow-lg relative overflow-hidden">
+                <div class="w-6 h-6 bg-[#0c0d14] rounded flex items-center justify-center">
+                    <div class="w-3 h-3 bg-cyan-400 rounded-full animate-pulse"></div>
+                </div>
+                <!-- Pequeños ojos de Geometry Dash -->
+                <div class="absolute top-2 right-2 flex space-x-1">
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                    <div class="w-1.5 h-1.5 bg-white rounded-full"></div>
+                </div>
+            </div>
+            <div>
+                <h2 class="text-[#00f0ff] text-lg font-bold">Willy</h2>
+                <!-- Barra de XP -->
+                <div class="w-32 bg-gray-800 h-3 rounded-full overflow-hidden border border-cyan-500/30">
+                    <div id="xp-bar" class="bg-gradient-to-r from-cyan-400 to-green-400 h-full transition-all duration-300" style="width: 20%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas Rápidas -->
+        <div class="flex items-center space-x-4">
+            <!-- Monedas de Oro Neon -->
+            <div class="flex items-center space-x-1 bg-[#fff000]/10 px-3 py-1.5 rounded-full border border-[#fff000]/40">
+                <span class="text-xl">⭐</span>
+                <span id="stat-stars" class="text-[#fff000] font-bold arcade-font text-sm md:text-base">0</span>
+            </div>
+            <!-- Vidas / Corazones -->
+            <div class="flex items-center space-x-1 bg-[#ff007f]/10 px-3 py-1.5 rounded-full border border-[#ff007f]/40">
+                <span class="text-lg">❤️</span>
+                <span id="stat-lives" class="text-[#ff007f] font-bold arcade-font text-sm md:text-base">5</span>
+            </div>
+            <!-- Botón de Audio -->
+            <button id="toggle-audio-btn" onclick="toggleMute()" class="w-10 h-10 rounded-full bg-slate-800/80 border border-cyan-400 flex items-center justify-center hover:bg-slate-700 transition-transform active:scale-95">
+                <span id="audio-icon" class="text-xl">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL DINÁMICA DE PANTALLAS -->
+    <main class="relative z-10 flex-grow w-full max-w-6xl mx-auto px-4 py-6 flex flex-col justify-center items-center">
+
+        <!-- 1. PANTALLA DE INICIO (HOME SCREEN) -->
+        <section id="screen-home" class="w-full flex flex-col items-center justify-center text-center py-8 space-y-8 animate-fade-in">
+            <!-- Título de impacto estilo Arcade / Geometry Dash -->
+            <div class="relative">
+                <h1 class="text-4xl md:text-7xl font-black tracking-wider uppercase arcade-font leading-tight">
+                    <span class="block neon-text-cyan animate-pulse">Willy's</span>
+                    <span class="block text-transparent bg-clip-text bg-gradient-to-r from-[#ff007f] to-[#fff000] drop-shadow-[0_4px_10px_rgba(255,0,127,0.5)]">English Adventure</span>
+                </h1>
+                <span class="absolute -top-6 -right-6 bg-green-500 text-black text-xs px-2 py-1 rounded-full transform rotate-12 uppercase arcade-font tracking-widest font-extrabold shadow-md border-2 border-white">GO!</span>
+            </div>
+
+            <!-- Personaje de Willy en Grande -->
+            <div class="relative w-40 h-40 flex items-center justify-center my-4 animate-willy">
+                <!-- Aura brillante -->
+                <div class="absolute inset-0 bg-cyan-500/20 blur-xl rounded-full animate-ping"></div>
+                <!-- Cubo Neon estilo Geometry Dash -->
+                <div class="w-32 h-32 bg-gradient-to-br from-cyan-400 via-purple-500 to-pink-500 rounded-2xl border-4 border-white shadow-[0_0_30px_rgba(0,240,255,0.8)] relative flex flex-col justify-between p-4">
+                    <!-- Ojos y detalles divertidos -->
+                    <div class="flex justify-between w-full px-2 mt-4">
+                        <div class="w-6 h-6 bg-white rounded-full flex items-center justify-center relative">
+                            <div class="w-3 h-3 bg-black rounded-full absolute right-1 bottom-1"></div>
+                        </div>
+                        <div class="w-6 h-6 bg-white rounded-full flex items-center justify-center relative">
+                            <div class="w-3 h-3 bg-black rounded-full absolute left-1 bottom-1"></div>
+                        </div>
+                    </div>
+                    <!-- Boca de sonrisa astuta -->
+                    <div class="w-16 h-4 bg-white mx-auto rounded-full border-2 border-black relative overflow-hidden mb-2">
+                        <div class="w-full h-2 bg-pink-500 absolute bottom-0"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mensaje de Bienvenida -->
+            <p class="text-gray-300 text-lg md:text-2xl max-w-xl font-medium px-4">
+                ¡Hola Willy! ¿Estás listo para correr, saltar y aprender inglés como un súper campeón? 🚀✨
+            </p>
+
+            <!-- Botones de Acción Inicial -->
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-6 w-full max-w-md justify-center px-4">
+                <button onclick="startGame()" class="flex-1 py-4 px-8 bg-gradient-to-r from-green-400 via-emerald-500 to-teal-500 text-black text-2xl font-black rounded-2xl shadow-[0_0_25px_rgba(57,255,20,0.6)] transform hover:scale-105 active:scale-95 transition-all uppercase tracking-wider arcade-font border-2 border-white">
+                    ¡JUGAR! 🎮
+                </button>
+            </div>
+        </section>
+
+
+        <!-- 2. MAPA DE NIVELES (LEVEL MAP) -->
+        <section id="screen-levels" class="w-full hidden flex-col items-center space-y-6 py-4 animate-fade-in">
+            <div class="text-center">
+                <h2 class="text-3xl md:text-5xl font-extrabold neon-text-pink arcade-font">SELECCIONA TU NIVEL</h2>
+                <p class="text-cyan-400 text-sm md:text-lg mt-1">¡Desbloquea todos para convertirte en el Rey del Inglés!</p>
+            </div>
+
+            <!-- Grid de niveles del 1 al 7 -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl px-2">
+                <!-- Nivel 1: Colores -->
+                <div id="level-card-1" onclick="selectLevel(1)" class="relative overflow-hidden cursor-pointer group bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-cyan-500/40 hover:neon-border-cyan transition-all transform hover:-translate-y-1">
+                    <div class="absolute top-2 right-2 text-2xl">🌈</div>
+                    <span class="text-xs text-cyan-400 font-bold arcade-font">LEVEL 01</span>
+                    <h3 class="text-lg font-black text-white mt-1">Colores</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: Red, Blue, Green, Yellow, Orange...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="text-xs bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded">¡Listo!</span>
+                        <div class="flex text-yellow-400 text-xs">⭐⭐⭐</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 2: Animales -->
+                <div id="level-card-2" onclick="selectLevel(2)" class="relative overflow-hidden cursor-pointer bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-pink transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">🦁</div>
+                    <span class="text-xs text-pink-500 font-bold arcade-font">LEVEL 02</span>
+                    <h3 class="text-lg font-black text-white mt-1">Animales</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: Lion, Dog, Cat, Monkey, Fish...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 3: Frutas -->
+                <div id="level-card-3" onclick="selectLevel(3)" class="relative overflow-hidden cursor-pointer bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-green transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">🍎</div>
+                    <span class="text-xs text-green-400 font-bold arcade-font">LEVEL 03</span>
+                    <h3 class="text-lg font-black text-white mt-1">Frutas</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: Apple, Banana, Orange, Strawberry...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 4: Verbos básicos -->
+                <div id="level-card-4" onclick="selectLevel(4)" class="relative overflow-hidden cursor-pointer bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-yellow transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">🏃</div>
+                    <span class="text-xs text-yellow-400 font-bold arcade-font">LEVEL 04</span>
+                    <h3 class="text-lg font-black text-white mt-1">Verbos</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: Play, Run, Touch, Write, Drink...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 5: Pronombres -->
+                <div id="level-card-5" onclick="selectLevel(5)" class="relative overflow-hidden cursor-pointer bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-cyan transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">👥</div>
+                    <span class="text-xs text-cyan-400 font-bold arcade-font">LEVEL 05</span>
+                    <h3 class="text-lg font-black text-white mt-1">Pronombres</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: I, You, He, She, We, They...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 6: Números -->
+                <div id="level-card-6" onclick="selectLevel(6)" class="relative overflow-hidden cursor-pointer bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-pink transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">🔢</div>
+                    <span class="text-xs text-pink-500 font-bold arcade-font">LEVEL 06</span>
+                    <h3 class="text-lg font-black text-white mt-1">Números</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: One, Two, Three, Four, Five...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+
+                <!-- Nivel 7: Objetos cotidianos -->
+                <div id="level-card-7" onclick="selectLevel(7)" class="relative overflow-hidden cursor-pointer col-span-2 md:col-span-2 bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 border border-gray-700/50 hover:neon-border-green transition-all transform hover:-translate-y-1 opacity-60">
+                    <div class="absolute top-2 right-2 text-2xl">🎒</div>
+                    <span class="text-xs text-green-400 font-bold arcade-font">LEVEL 07</span>
+                    <h3 class="text-lg font-black text-white mt-1">Cosas de Casa</h3>
+                    <p class="text-xs text-gray-400 mt-2">Aprende: Table, Chair, Pencil, Book, Window...</p>
+                    <div class="mt-3 flex items-center justify-between">
+                        <span class="level-status text-xs bg-slate-800 text-gray-500 px-2 py-0.5 rounded">Bloqueado 🔒</span>
+                        <div class="flex text-gray-500 text-xs level-stars">☆☆☆</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goToHome()" class="mt-4 px-6 py-2 bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-white rounded-xl transition-all font-bold text-sm">
+                ← Volver al Inicio
+            </button>
+        </section>
+
+
+        <!-- 3. SELECTOR DE MODOS DE JUEGO -->
+        <section id="screen-modes" class="w-full hidden flex-col items-center space-y-6 py-4 animate-fade-in">
+            <div class="text-center">
+                <span id="selected-level-badge" class="px-4 py-1.5 bg-cyan-500/20 text-cyan-300 rounded-full border border-cyan-500 text-sm font-bold arcade-font tracking-widest uppercase"></span>
+                <h2 id="selected-level-title" class="text-3xl md:text-5xl font-extrabold text-white mt-2 drop-shadow-md">¿Cómo quieres jugar hoy?</h2>
+            </div>
+
+            <!-- Grid de Modos de Juego -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-5xl px-4">
+                
+                <!-- Modo A: Quiz -->
+                <button onclick="startMode('quiz')" class="relative flex flex-col justify-between items-center text-center bg-gradient-to-b from-slate-900 via-slate-900 to-cyan-950 p-6 rounded-2xl border-2 border-cyan-500/30 hover:neon-border-cyan transition-all transform hover:-translate-y-1 group">
+                    <span class="text-5xl mb-3 transform group-hover:scale-110 transition-transform">🎯</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-cyan-400 mb-1">Super Quiz</h3>
+                        <p class="text-xs text-gray-400">Escoge la respuesta correcta para ganar estrellas.</p>
+                    </div>
+                    <span class="mt-4 px-4 py-1.5 bg-cyan-500 text-black rounded-lg text-sm font-black arcade-font">¡IR!</span>
+                </button>
+
+                <!-- Modo B: Memory Game -->
+                <button onclick="startMode('memory')" class="relative flex flex-col justify-between items-center text-center bg-gradient-to-b from-slate-900 via-slate-900 to-pink-950 p-6 rounded-2xl border-2 border-pink-500/30 hover:neon-border-pink transition-all transform hover:-translate-y-1 group">
+                    <span class="text-5xl mb-3 transform group-hover:scale-110 transition-transform">🧠</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-pink-400 mb-1">Memoria Neon</h3>
+                        <p class="text-xs text-gray-400">Encuentra las parejas de imágenes y palabras.</p>
+                    </div>
+                    <span class="mt-4 px-4 py-1.5 bg-pink-500 text-black rounded-lg text-sm font-black arcade-font">¡IR!</span>
+                </button>
+
+                <!-- Modo C: Pronunciación -->
+                <button onclick="startMode('speech')" class="relative flex flex-col justify-between items-center text-center bg-gradient-to-b from-slate-900 via-slate-900 to-green-950 p-6 rounded-2xl border-2 border-green-500/30 hover:neon-border-green transition-all transform hover:-translate-y-1 group">
+                    <span class="text-5xl mb-3 transform group-hover:scale-110 transition-transform">🗣️</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-green-400 mb-1">Habla con Willy</h3>
+                        <p class="text-xs text-gray-400">Escucha y repite las palabras en voz alta.</p>
+                    </div>
+                    <span class="mt-4 px-4 py-1.5 bg-green-500 text-black rounded-lg text-sm font-black arcade-font">¡IR!</span>
+                </button>
+
+                <!-- Modo D: Runner Educativo -->
+                <button onclick="startMode('runner')" class="relative flex flex-col justify-between items-center text-center bg-gradient-to-b from-slate-900 via-slate-900 to-yellow-950 p-6 rounded-2xl border-2 border-yellow-500/30 hover:neon-border-yellow transition-all transform hover:-translate-y-1 group">
+                    <span class="text-5xl mb-3 transform group-hover:scale-110 transition-transform">🚀</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-yellow-400 mb-1">Dash Runner</h3>
+                        <p class="text-xs text-gray-400">¡Esquiva obstáculos y atrapa palabras correctas!</p>
+                    </div>
+                    <span class="mt-4 px-4 py-1.5 bg-yellow-500 text-black rounded-lg text-sm font-black arcade-font">¡IR!</span>
+                </button>
+            </div>
+
+            <!-- Botón Volver -->
+            <button onclick="goToLevels()" class="px-6 py-2 bg-slate-800 hover:bg-slate-700 border border-pink-500/30 text-white rounded-xl transition-all font-bold text-sm">
+                ← Cambiar de Nivel
+            </button>
+        </section>
+
+
+        <!-- 4. PANTALLA DE JUEGO - GENERAL CONTAINER -->
+        <section id="screen-gameplay" class="w-full hidden flex-col items-center space-y-4 py-2 animate-fade-in relative">
+            
+            <!-- Encabezado de la partida -->
+            <div class="flex justify-between items-center w-full max-w-4xl px-4 border-b border-slate-800 pb-2">
+                <button onclick="exitGamePlay()" class="text-red-400 font-bold text-sm flex items-center space-x-1 hover:text-red-300">
+                    <span>❌</span> <span>Salir</span>
+                </button>
+                <div class="text-center">
+                    <span id="gameplay-title" class="text-xl md:text-2xl font-black text-cyan-400 uppercase arcade-font">MODO</span>
+                    <p id="gameplay-level" class="text-xs text-gray-400">Nivel 1: Colores</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-[#fff000] text-sm">PUNTOS:</span>
+                    <span id="gameplay-score" class="font-bold text-lg text-white arcade-font">0</span>
+                </div>
+            </div>
+
+            <!-- SUB-PANTALLA: A) QUIZ -->
+            <div id="game-sub-quiz" class="w-full max-w-2xl hidden flex-col items-center space-y-6">
+                <!-- Imagen del reto -->
+                <div id="quiz-image-container" class="w-48 h-48 bg-slate-900/80 rounded-2xl border-2 border-cyan-400 flex items-center justify-center text-7xl shadow-lg relative">
+                    <!-- Símbolo o emoji -->
+                    <span id="quiz-visual-asset">🍎</span>
+                </div>
+                <!-- Palabra / Pista -->
+                <div class="text-center">
+                    <p class="text-gray-400 text-sm">¿Cómo se dice en Inglés?</p>
+                    <h3 id="quiz-question-word" class="text-3xl font-black text-white mt-1">Manzana</h3>
+                </div>
+                <!-- Opciones de Respuesta -->
+                <div id="quiz-options" class="grid grid-cols-2 gap-4 w-full">
+                    <!-- Los botones se generarán dinámicamente -->
+                </div>
+            </div>
+
+            <!-- SUB-PANTALLA: B) MEMORY GAME -->
+            <div id="game-sub-memory" class="w-full max-w-4xl hidden flex-col items-center space-y-4">
+                <p class="text-pink-400 text-center text-sm md:text-base">¡Encuentra las parejas de cartas! Imagen con su palabra en inglés.</p>
+                <!-- Tablero de Memoria -->
+                <div id="memory-grid" class="grid grid-cols-4 gap-3 w-full max-w-2xl px-2">
+                    <!-- Cartas generadas dinámicamente -->
+                </div>
+            </div>
+
+            <!-- SUB-PANTALLA: C) PRONUNCIACIÓN (SPEECH) -->
+            <div id="game-sub-speech" class="w-full max-w-xl hidden flex-col items-center space-y-6 text-center">
+                <!-- Tarjeta Principal de la Palabra -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-3xl border-2 border-green-500 w-full shadow-2xl relative">
+                    <div id="speech-emoji" class="text-8xl mb-4">🐶</div>
+                    <span id="speech-spanish" class="text-gray-400 text-sm block">Perro</span>
+                    <h3 id="speech-english" class="text-4xl md:text-5xl font-black text-white mt-1 uppercase tracking-wide neon-text-green">DOG</h3>
+                    
+                    <!-- Botón para escuchar -->
+                    <button onclick="speakCurrentWord()" class="mt-6 mx-auto w-16 h-16 bg-green-500 hover:bg-green-400 text-black rounded-full flex items-center justify-center text-2xl border-4 border-white shadow-lg transform active:scale-95 transition-all">
+                        🔊
+                    </button>
+                    <p class="text-xs text-gray-400 mt-2">¡Haz clic para escuchar!</p>
+                </div>
+
+                <!-- Botones de Acción de Pronunciación -->
+                <div class="flex flex-col space-y-3 w-full">
+                    <button onclick="validateSpeech()" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-500 text-black text-lg font-black rounded-2xl border-2 border-white shadow-lg uppercase tracking-wider hover:scale-105 active:scale-95 transition-all">
+                        ¡YA LA SÉ DECIR! 🌟
+                    </button>
+                    <button onclick="nextSpeechWord()" class="text-gray-400 text-sm hover:text-white transition-colors">
+                        Siguiente palabra →
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUB-PANTALLA: D) RUNNER EDUCATIVO (DASH RUNNER) -->
+            <div id="game-sub-runner" class="w-full max-w-4xl hidden flex-col items-center space-y-3">
+                <!-- Panel de Instrucciones flotante -->
+                <div class="bg-yellow-500/10 border border-yellow-500/40 rounded-xl p-3 w-full flex justify-between items-center">
+                    <div>
+                        <span class="text-yellow-400 font-bold text-xs uppercase arcade-font">MISIÓN RUNNER:</span>
+                        <h4 id="runner-mission-text" class="text-white font-extrabold text-sm md:text-base">Atrapa la palabra para: <span class="text-green-400 font-black">ROJO</span></h4>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-gray-400 block">Saltar con:</span>
+                        <span class="bg-yellow-400 text-black text-xs font-bold px-2 py-1 rounded">CLICK / TAP</span>
+                    </div>
+                </div>
+
+                <!-- Área del Canvas de Geometry Dash Runner -->
+                <div class="relative w-full aspect-[16/9] md:h-96 bg-[#08090f] rounded-2xl border-4 border-yellow-400 overflow-hidden shadow-2xl">
+                    <canvas id="runner-canvas" class="w-full h-full block cursor-pointer"></canvas>
+                    
+                    <!-- Pantalla de Game Over Interno / Pausa del Runner -->
+                    <div id="runner-overlay" class="absolute inset-0 bg-black/80 flex flex-col justify-center items-center text-center p-4 hidden">
+                        <h3 id="runner-overlay-title" class="text-3xl md:text-5xl font-black neon-text-pink arcade-font mb-2">CRASH!</h3>
+                        <p id="runner-overlay-desc" class="text-gray-300 text-sm max-w-md mb-6">¡No te preocupes Willy, inténtalo de nuevo!</p>
+                        <button onclick="restartRunnerGame()" class="px-8 py-3 bg-yellow-500 text-black font-black text-lg rounded-xl border-2 border-white shadow-lg hover:scale-105 active:scale-95 transition-all">
+                            VOLVER A EMPEZAR 🚀
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FEEDBACK EMOCIONAL VISUAL INSTANTÁNEO -->
+            <div id="instant-feedback" class="fixed inset-x-0 top-1/3 flex justify-center pointer-events-none z-50 transform scale-0 transition-transform duration-300">
+                <div class="bg-black/95 text-center px-8 py-6 rounded-3xl border-4 border-green-500 shadow-[0_0_30px_rgba(57,255,20,0.8)] max-w-md">
+                    <span id="feedback-emoji" class="text-6xl block mb-2">🎉</span>
+                    <h3 id="feedback-title" class="text-2xl md:text-3xl font-black text-white uppercase tracking-wider arcade-font">¡AWESOME!</h3>
+                    <p id="feedback-desc" class="text-green-400 font-bold mt-1 text-sm md:text-base">¡Lo hiciste increíble!</p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- 5. PANTALLA DE LOGROS & RECOMPENSAS (REWARDS) -->
+        <section id="screen-rewards" class="w-full hidden flex-col items-center text-center space-y-6 py-8 animate-fade-in">
+            <div class="relative">
+                <div class="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full animate-ping"></div>
+                <span class="text-8xl">🏆</span>
+            </div>
+            
+            <div class="space-y-2">
+                <h2 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-500 drop-shadow-[0_2px_8px_rgba(251,191,36,0.6)] arcade-font">¡NIVEL COMPLETADO!</h2>
+                <p class="text-gray-300 text-lg md:text-xl font-bold">¡Willy, eres un Súper Aprendiz! ✨</p>
+            </div>
+
+            <!-- Panel de Estadísticas del Nivel -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl border border-yellow-400 max-w-md w-full grid grid-cols-2 gap-4">
+                <div class="text-center p-3 bg-black/50 rounded-xl border border-yellow-500/20">
+                    <span class="text-2xl">⭐</span>
+                    <p class="text-xs text-gray-400 mt-1 uppercase">Puntos Ganados</p>
+                    <span id="reward-pts" class="text-2xl font-black text-yellow-400 arcade-font">+150</span>
+                </div>
+                <div class="text-center p-3 bg-black/50 rounded-xl border border-yellow-500/20">
+                    <span class="text-2xl">🔥</span>
+                    <p class="text-xs text-gray-400 mt-1 uppercase">XP Total</p>
+                    <span id="reward-xp" class="text-2xl font-black text-cyan-400 arcade-font">Level up!</span>
+                </div>
+            </div>
+
+            <!-- Botones de Navegación -->
+            <div class="flex flex-col space-y-3 w-full max-w-sm">
+                <button onclick="goToLevels()" class="py-4 bg-gradient-to-r from-yellow-400 to-amber-500 text-black text-xl font-black rounded-2xl shadow-[0_0_20px_rgba(251,191,36,0.5)] transform hover:scale-105 active:scale-95 transition-all border-2 border-white uppercase arcade-font">
+                    Siguiente Desafío 🎮
+                </button>
+                <button onclick="goToHome()" class="text-gray-400 hover:text-white text-sm transition-colors">
+                    Volver a la portada
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Simple -->
+    <footer class="relative z-10 w-full text-center py-4 bg-black/40 border-t border-slate-900 text-xs text-gray-500 flex flex-col md:flex-row justify-center items-center space-y-1 md:space-y-0 md:space-x-4">
+        <span>🤖 ¡Willy's English Adventure! Hecho para aprender jugando</span>
+        <span class="hidden md:inline">•</span>
+        <span>Aventura Arcade Estilo Geometry Dash</span>
+    </footer>
+
+    <!-- SCRIPT DE LÓGICA COMPLETA DEL JUEGO -->
+    <script>
+        // --- BASE DE DATOS DE CONTENIDO EDUCATIVO (ORGANIZADO POR NIVELES) ---
+        const levelData = {
+            1: {
+                title: "Colores",
+                emoji: "🌈",
+                color: "#00f0ff",
+                items: [
+                    { word: "Red", translation: "Rojo", emoji: "🟥" },
+                    { word: "Blue", translation: "Azul", emoji: "🟦" },
+                    { word: "Green", translation: "Verde", emoji: "🟩" },
+                    { word: "Yellow", translation: "Amarillo", emoji: "🟨" },
+                    { word: "Orange", translation: "Naranja", emoji: "🟧" },
+                    { word: "Purple", translation: "Morado", emoji: "🟪" }
+                ]
+            },
+            2: {
+                title: "Animales",
+                emoji: "🦁",
+                color: "#ff007f",
+                items: [
+                    { word: "Lion", translation: "León", emoji: "🦁" },
+                    { word: "Dog", translation: "Perro", emoji: "🐶" },
+                    { word: "Cat", translation: "Gato", emoji: "🐱" },
+                    { word: "Monkey", translation: "Mono", emoji: "🐵" },
+                    { word: "Fish", translation: "Pez", emoji: "🐟" },
+                    { word: "Bird", translation: "Pájaro", emoji: "🐦" }
+                ]
+            },
+            3: {
+                title: "Frutas",
+                emoji: "🍎",
+                color: "#39ff14",
+                items: [
+                    { word: "Apple", translation: "Manzana", emoji: "🍎" },
+                    { word: "Banana", translation: "Plátano", emoji: "🍌" },
+                    { word: "Orange", translation: "Naranja", emoji: "🍊" },
+                    { word: "Strawberry", translation: "Fresa", emoji: "🍓" },
+                    { word: "Watermelon", translation: "Sandía", emoji: "🍉" },
+                    { word: "Grape", translation: "Uva", emoji: "🍇" }
+                ]
+            },
+            4: {
+                title: "Verbos",
+                emoji: "🏃",
+                color: "#fff000",
+                items: [
+                    { word: "Run", translation: "Correr", emoji: "🏃" },
+                    { word: "Play", translation: "Jugar", emoji: "🎮" },
+                    { word: "Touch", translation: "Tocar", emoji: "👉" },
+                    { word: "Write", translation: "Escribir", emoji: "✍️" },
+                    { word: "Drink", translation: "Tomar / Beber", emoji: "🥤" },
+                    { word: "Drive", translation: "Conducir", emoji: "🚗" },
+                    { word: "Buy", translation: "Comprar", emoji: "🛒" }
+                ]
+            },
+            5: {
+                title: "Pronombres",
+                emoji: "👥",
+                color: "#00f0ff",
+                items: [
+                    { word: "I", translation: "Yo", emoji: "🙋‍♂️" },
+                    { word: "You", translation: "Tú", emoji: "👉" },
+                    { word: "He", translation: "Él", emoji: "👦" },
+                    { word: "She", translation: "Ella", emoji: "👧" },
+                    { word: "We", translation: "Nosotros", emoji: "👨‍👩‍👦" },
+                    { word: "They", translation: "Ellos", emoji: "👥" }
+                ]
+            },
+            6: {
+                title: "Números",
+                emoji: "🔢",
+                color: "#ff007f",
+                items: [
+                    { word: "One", translation: "Uno", emoji: "1️⃣" },
+                    { word: "Two", translation: "Dos", emoji: "2️⃣" },
+                    { word: "Three", translation: "Tres", emoji: "3️⃣" },
+                    { word: "Four", translation: "Cuatro", emoji: "4️⃣" },
+                    { word: "Five", translation: "Cinco", emoji: "5️⃣" },
+                    { word: "Ten", translation: "Diez", emoji: "🔟" }
+                ]
+            },
+            7: {
+                title: "Cosas de Casa",
+                emoji: "🎒",
+                color: "#39ff14",
+                items: [
+                    { word: "Table", translation: "Mesa", emoji: "table" },
+                    { word: "Chair", translation: "Silla", emoji: "🪑" },
+                    { word: "Pencil", translation: "Lápiz", emoji: "✏️" },
+                    { word: "Book", translation: "Libro", emoji: "📘" },
+                    { word: "Window", translation: "Ventana", emoji: "🪟" },
+                    { word: "Door", translation: "Puerta", emoji: "🚪" }
+                ]
+            }
+        };
+
+        // --- SISTEMA DE SÍNTESIS DE AUDIO REAL-TIME (Web Audio API) ---
+        let audioMuted = false;
+        let audioContext = null;
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Sintetizador de sonidos Retro Arcade
+        function playSound(type) {
+            if (audioMuted) return;
+            initAudioContext();
+            
+            const osc = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            const now = audioContext.currentTime;
+
+            if (type === 'jump') {
+                // Sonido de salto ascendente Geometry Dash
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'success') {
+                // Tono arpegio feliz (Acierto)
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(330, now); // Mi
+                osc.frequency.setValueAtTime(440, now + 0.08); // La
+                osc.frequency.setValueAtTime(554, now + 0.16); // Do#
+                osc.frequency.setValueAtTime(660, now + 0.24); // Mi agudo
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'fail') {
+                // Sonido grave de choque o error
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.25);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                // Fanfarria triunfal de nivel completado
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]; // Acorde mayor
+                notes.forEach((freq, idx) => {
+                    const oscNote = audioContext.createOscillator();
+                    const gainNote = audioContext.createGain();
+                    oscNote.connect(gainNote);
+                    gainNote.connect(audioContext.destination);
+                    oscNote.type = 'triangle';
+                    oscNote.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gainNote.gain.setValueAtTime(0.1, now + idx * 0.1);
+                    gainNote.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.4);
+                    oscNote.start(now + idx * 0.1);
+                    oscNote.stop(now + idx * 0.1 + 0.4);
+                });
+            } else if (type === 'click') {
+                // Clic sutil de menú
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.05);
+                gainNode.gain.setValueAtTime(0.08, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+
+        function toggleMute() {
+            audioMuted = !audioMuted;
+            document.getElementById('audio-icon').textContent = audioMuted ? '🔇' : '🔊';
+            playSound('click');
+        }
+
+        // --- SISTEMA DE ESTADO GLOBAL DEL JUGADOR ---
+        let player = {
+            stars: 0,
+            xp: 20,
+            lives: 5,
+            unlockedLevel: 1,
+            currentLevel: 1,
+            currentGameMode: '',
+            score: 0
+        };
+
+        // Guardar/Cargar Progreso Local
+        function saveProgress() {
+            localStorage.setItem('willy_adventure_progress', JSON.stringify(player));
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('willy_adventure_progress');
+            if (saved) {
+                player = JSON.parse(saved);
+                updateHeaderUI();
+                renderLevelMap();
+            }
+        }
+
+        function addStars(amount) {
+            player.stars += amount;
+            player.xp += (amount * 5);
+            if (player.xp > 100) player.xp = 100; // Cap para demostración
+            updateHeaderUI();
+            saveProgress();
+        }
+
+        function loseLife() {
+            player.lives--;
+            if (player.lives < 0) {
+                player.lives = 5; // Recuperación automática para evitar frustración de Willy
+            }
+            updateHeaderUI();
+            saveProgress();
+            playSound('fail');
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('stat-stars').textContent = player.stars;
+            document.getElementById('stat-lives').textContent = player.lives;
+            document.getElementById('xp-bar').style.width = player.xp + '%';
+        }
+
+
+        // --- NAVEGACIÓN ENTRE PANTALLAS ---
+        function showScreen(screenId) {
+            // Ocultar todas las pantallas
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-levels').classList.add('hidden');
+            document.getElementById('screen-modes').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-rewards').classList.add('hidden');
+
+            // Mostrar la elegida
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function startGame() {
+            playSound('click');
+            showScreen('screen-levels');
+            renderLevelMap();
+        }
+
+        function goToHome() {
+            playSound('click');
+            showScreen('screen-home');
+        }
+
+        function goToLevels() {
+            playSound('click');
+            showScreen('screen-levels');
+            renderLevelMap();
+        }
+
+        function exitGamePlay() {
+            playSound('click');
+            stopRunnerEngine(); // Por si estaba activo
+            showScreen('screen-modes');
+        }
+
+        // Renderizar mapa de niveles con bloqueos
+        function renderLevelMap() {
+            for (let i = 1; i <= 7; i++) {
+                const card = document.getElementById(`level-card-${i}`);
+                if (!card) continue;
+
+                if (i <= player.unlockedLevel) {
+                    card.classList.remove('opacity-60', 'pointer-events-none');
+                    const status = card.querySelector('.level-status');
+                    if (status) status.innerHTML = "¡Listo! 🚀";
+                } else {
+                    card.classList.add('opacity-60');
+                    const status = card.querySelector('.level-status');
+                    if (status) status.innerHTML = "Bloqueado 🔒";
+                }
+            }
+        }
+
+        function selectLevel(lvlNumber) {
+            if (lvlNumber > player.unlockedLevel) {
+                playSound('fail');
+                return; // Bloqueado
+            }
+            playSound('click');
+            player.currentLevel = lvlNumber;
+            const lvl = levelData[lvlNumber];
+
+            // Configurar textos del selector de modos
+            document.getElementById('selected-level-badge').textContent = `NIVEL ${lvlNumber}`;
+            document.getElementById('selected-level-title').textContent = lvl.title;
+            document.getElementById('selected-level-title').style.color = lvl.color;
+
+            showScreen('screen-modes');
+        }
+
+
+        // --- CARGA Y SELECCIÓN DE MODOS DE JUEGO ---
+        function startMode(mode) {
+            playSound('click');
+            player.currentGameMode = mode;
+            player.score = 0;
+            document.getElementById('gameplay-score').textContent = player.score;
+
+            const lvlInfo = levelData[player.currentLevel];
+            document.getElementById('gameplay-level').textContent = `Nivel ${player.currentLevel}: ${lvlInfo.title}`;
+
+            // Configurar titulo de modo
+            const modeTitles = {
+                quiz: "Super Quiz 🎯",
+                memory: "Memoria Neon 🧠",
+                speech: "Habla con Willy 🗣️",
+                runner: "Dash Runner 🚀"
+            };
+            document.getElementById('gameplay-title').textContent = modeTitles[mode];
+
+            // Ocultar todos los sub-modos
+            document.getElementById('game-sub-quiz').classList.add('hidden');
+            document.getElementById('game-sub-memory').classList.add('hidden');
+            document.getElementById('game-sub-speech').classList.add('hidden');
+            document.getElementById('game-sub-runner').classList.add('hidden');
+
+            showScreen('screen-gameplay');
+
+            if (mode === 'quiz') {
+                initQuizMode();
+            } else if (mode === 'memory') {
+                initMemoryMode();
+            } else if (mode === 'speech') {
+                initSpeechMode();
+            } else if (mode === 'runner') {
+                initRunnerMode();
+            }
+        }
+
+
+        // --- MODAL FEEDBACK TEMPORAL (CELEBRACIONES) ---
+        function triggerInstantFeedback(isSuccess, title, desc, emoji) {
+            const container = document.getElementById('instant-feedback');
+            const element = container.querySelector('div');
+            
+            document.getElementById('feedback-emoji').textContent = emoji || (isSuccess ? '🎉' : '💥');
+            document.getElementById('feedback-title').textContent = title;
+            document.getElementById('feedback-desc').textContent = desc;
+
+            if (isSuccess) {
+                element.className = "bg-black/95 text-center px-8 py-6 rounded-3xl border-4 border-green-500 shadow-[0_0_30px_rgba(57,255,20,0.8)] max-w-md";
+                playSound('success');
+                createExplosionParticles();
+            } else {
+                element.className = "bg-black/95 text-center px-8 py-6 rounded-3xl border-4 border-pink-500 shadow-[0_0_30px_rgba(255,0,127,0.8)] max-w-md";
+                playSound('fail');
+            }
+
+            container.classList.remove('scale-0');
+            container.classList.add('scale-100');
+
+            setTimeout(() => {
+                container.classList.remove('scale-100');
+                container.classList.add('scale-0');
+            }, 1800);
+        }
+
+        // Partículas tipo chispas Geometry Dash
+        function createExplosionParticles() {
+            const mainArea = document.body;
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                
+                // Color neon aleatorio
+                const colors = ['#00f0ff', '#ff007f', '#39ff14', '#fff000'];
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Posición central aproximada
+                p.style.left = (window.innerWidth / 2) + 'px';
+                p.style.top = (window.innerHeight / 2.5) + 'px';
+                
+                // Tamaño aleatorio
+                const size = Math.random() * 12 + 6;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                
+                // Trayectoria
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 150 + 50;
+                p.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                p.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                
+                mainArea.appendChild(p);
+                setTimeout(() => p.remove(), 800);
+            }
+        }
+
+
+        // --- MODO A: QUIZ INTERACTIVO LÓGICA ---
+        let quizCurrentIndex = 0;
+        let quizCorrectWord = "";
+
+        function initQuizMode() {
+            document.getElementById('game-sub-quiz').classList.remove('hidden');
+            quizCurrentIndex = 0;
+            loadNextQuizQuestion();
+        }
+
+        function loadNextQuizQuestion() {
+            const lvl = levelData[player.currentLevel];
+            if (quizCurrentIndex >= lvl.items.length) {
+                completeGameMode();
+                return;
+            }
+
+            const item = lvl.items[quizCurrentIndex];
+            quizCorrectWord = item.word;
+
+            // Renderizar imagen o emoji
+            const assetContainer = document.getElementById('quiz-visual-asset');
+            if (item.emoji.length > 4) {
+                // Es un término como 'table', poner el texto de respaldo
+                assetContainer.textContent = "🏠";
+            } else {
+                assetContainer.textContent = item.emoji;
+            }
+
+            document.getElementById('quiz-question-word').textContent = item.translation;
+
+            // Generar Opciones (La correcta + 3 falsas de este o de otros niveles)
+            let choices = [item.word];
+            let allPossibleWords = [];
+            Object.values(levelData).forEach(l => {
+                l.items.forEach(i => {
+                    if (i.word !== item.word) allPossibleWords.push(i.word);
+                });
+            });
+
+            // Revolver alternativas aleatorias
+            allPossibleWords.sort(() => Math.random() - 0.5);
+            for (let i = 0; i < 3; i++) {
+                if (allPossibleWords[i]) {
+                    choices.push(allPossibleWords[i]);
+                }
+            }
+            choices.sort(() => Math.random() - 0.5);
+
+            // Pintar botones
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = "py-4 px-6 bg-slate-900 border-2 border-slate-700 rounded-2xl hover:neon-border-cyan text-white text-xl font-bold transition-all transform hover:scale-102 active:scale-95";
+                btn.textContent = choice;
+                btn.onclick = () => checkQuizAnswer(choice, btn);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkQuizAnswer(selected, buttonElement) {
+            if (selected === quizCorrectWord) {
+                buttonElement.className = "py-4 px-6 bg-green-500 border-2 border-white rounded-2xl text-black text-xl font-black shadow-[0_0_15px_#39ff14] transition-all";
+                player.score += 25;
+                document.getElementById('gameplay-score').textContent = player.score;
+                triggerInstantFeedback(true, "¡AWESOME!", "¡Willy, esa respuesta es perfecta!", "⭐");
+                
+                setTimeout(() => {
+                    quizCurrentIndex++;
+                    loadNextQuizQuestion();
+                }, 1500);
+            } else {
+                buttonElement.className = "py-4 px-6 bg-pink-600 border-2 border-white rounded-2xl text-white text-xl font-black shadow-[0_0_15px_#ff007f] transition-all animate-shake";
+                loseLife();
+                triggerInstantFeedback(false, "¡OPPS!", "¡Inténtalo otra vez, tú puedes!", "😢");
+            }
+        }
+
+
+        // --- MODO B: MEMORY GAME LÓGICA ---
+        let memoryCards = [];
+        let memoryFlippedCards = [];
+        let memoryMatchedCount = 0;
+
+        function initMemoryMode() {
+            document.getElementById('game-sub-memory').classList.remove('hidden');
+            memoryFlippedCards = [];
+            memoryMatchedCount = 0;
+
+            const lvl = levelData[player.currentLevel];
+            // Tomamos 4 palabras para hacer un tablero amigable de 8 cartas
+            const subset = lvl.items.slice(0, 4);
+            
+            // Creamos pares: 4 cartas de imagen/emoji, 4 cartas de palabra en inglés
+            let deck = [];
+            subset.forEach((item, index) => {
+                deck.push({ id: index, type: 'visual', value: item.emoji, matchId: index });
+                deck.push({ id: index + 10, type: 'word', value: item.word, matchId: index });
+            });
+
+            // Barajar
+            deck.sort(() => Math.random() - 0.5);
+            memoryCards = deck;
+
+            const grid = document.getElementById('memory-grid');
+            grid.innerHTML = '';
+
+            deck.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = "aspect-square cursor-pointer relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900 shadow-md card-container";
+                cardEl.dataset.idx = index;
+
+                cardEl.innerHTML = `
+                    <div class="card-inner w-full h-full relative">
+                        <!-- Lado Frontal (Tapado con estética Neon Cube) -->
+                        <div class="card-front bg-gradient-to-br from-purple-900 to-indigo-950 flex items-center justify-center text-3xl font-extrabold text-[#00f0ff] border-2 border-[#ff007f] rounded-xl">
+                            <span class="animate-pulse">?</span>
+                        </div>
+                        <!-- Lado Trasero (Revelado) -->
+                        <div class="card-back bg-slate-800 flex flex-col items-center justify-center p-2 rounded-xl text-center border-2 border-white">
+                            <span class="${card.type === 'visual' ? 'text-5xl' : 'text-lg font-black text-cyan-400 uppercase'}">${card.value}</span>
+                        </div>
+                    </div>
+                `;
+
+                cardEl.onclick = () => flipMemoryCard(cardEl, index);
+                grid.appendChild(cardEl);
+            });
+        }
+
+        function flipMemoryCard(cardEl, index) {
+            // Validaciones
+            if (memoryFlippedCards.length >= 2) return;
+            if (cardEl.classList.contains('card-flipped')) return;
+            if (cardEl.classList.contains('matched')) return;
+
+            playSound('click');
+            cardEl.classList.add('card-flipped');
+            memoryFlippedCards.push({ element: cardEl, data: memoryCards[index] });
+
+            if (memoryFlippedCards.length === 2) {
+                const card1 = memoryFlippedCards[0];
+                const card2 = memoryFlippedCards[1];
+
+                if (card1.data.matchId === card2.data.matchId) {
+                    // ¡Acierto!
+                    card1.element.classList.add('matched');
+                    card2.element.classList.add('matched');
+                    memoryMatchedCount += 2;
+                    player.score += 40;
+                    document.getElementById('gameplay-score').textContent = player.score;
+
+                    // Efecto de brillo de éxito
+                    card1.element.querySelector('.card-back').style.borderColor = "#39ff14";
+                    card2.element.querySelector('.card-back').style.borderColor = "#39ff14";
+
+                    triggerInstantFeedback(true, "¡SÚPER BIEN!", "¡Encontraste la pareja!", "✨");
+                    memoryFlippedCards = [];
+
+                    if (memoryMatchedCount === memoryCards.length) {
+                        setTimeout(() => {
+                            completeGameMode();
+                        }, 1500);
+                    }
+                } else {
+                    // Error: ocultar de nuevo
+                    setTimeout(() => {
+                        card1.element.classList.remove('card-flipped');
+                        card2.element.classList.remove('card-flipped');
+                        memoryFlippedCards = [];
+                        playSound('fail');
+                    }, 1200);
+                }
+            }
+        }
+
+
+        // --- MODO C: PRONUNCIACIÓN (SPEECH) LÓGICA ---
+        let speechCurrentIndex = 0;
+
+        function initSpeechMode() {
+            document.getElementById('game-sub-speech').classList.remove('hidden');
+            speechCurrentIndex = 0;
+            loadNextSpeechWord();
+        }
+
+        function loadNextSpeechWord() {
+            const lvl = levelData[player.currentLevel];
+            if (speechCurrentIndex >= lvl.items.length) {
+                completeGameMode();
+                return;
+            }
+
+            const item = lvl.items[speechCurrentIndex];
+            document.getElementById('speech-emoji').textContent = item.emoji;
+            document.getElementById('speech-spanish').textContent = item.translation;
+            document.getElementById('speech-english').textContent = item.word;
+
+            // Pronunciar automáticamente una vez para ayudar a Willy
+            setTimeout(() => {
+                speakCurrentWord();
+            }, 500);
+        }
+
+        function speakCurrentWord() {
+            const wordText = document.getElementById('speech-english').textContent;
+            
+            // Usar la API de SpeechSynthesis nativa
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Detener cualquier sonido previo
+                const utterance = new SpeechSynthesisUtterance(wordText);
+                utterance.lang = 'en-US';
+                
+                // Intentar buscar una voz en inglés infantil o amigable
+                const voices = window.speechSynthesis.getVoices();
+                const enVoice = voices.find(voice => voice.lang.startsWith('en') && voice.name.includes('Google'));
+                if (enVoice) utterance.voice = enVoice;
+                
+                utterance.rate = 0.85; // Un poco más lento para niños
+                utterance.pitch = 1.2; // Pitch ligeramente más agudo/infantil
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                // Mensaje en consola si el navegador no lo soporta
+                console.log("Speech synthesis no soportado");
+            }
+        }
+
+        function validateSpeech() {
+            // Willy presiona el botón indicando que la sabe decir
+            player.score += 20;
+            document.getElementById('gameplay-score').textContent = player.score;
+            triggerInstantFeedback(true, "¡FANTASTICO!", "¡Willy lo pronuncia genial!", "🔊");
+
+            setTimeout(() => {
+                speechCurrentIndex++;
+                loadNextSpeechWord();
+            }, 1500);
+        }
+
+        function nextSpeechWord() {
+            playSound('click');
+            speechCurrentIndex++;
+            loadNextSpeechWord();
+        }
+
+
+        // --- MODO D: RUNNER EDUCATIVO (DASH RUNNER - HTML5 CANVAS ENGINE) ---
+        let runnerCanvas = null;
+        let runnerCtx = null;
+        let runnerAnimationId = null;
+        let runnerState = {};
+
+        function initRunnerMode() {
+            document.getElementById('game-sub-runner').classList.remove('hidden');
+            document.getElementById('runner-overlay').classList.add('hidden');
+
+            runnerCanvas = document.getElementById('runner-canvas');
+            runnerCtx = runnerCanvas.getContext('2d');
+
+            // Ajustar tamaño del canvas responsivo
+            resizeRunnerCanvas();
+            window.addEventListener('resize', resizeRunnerCanvas);
+
+            // Escuchas para saltar (Click / Tap / Space)
+            runnerCanvas.onclick = triggerRunnerJump;
+            window.addEventListener('keydown', handleRunnerKeyDown);
+
+            // Iniciar configuración de variables del juego
+            resetRunnerState();
+            startRunnerLoop();
+        }
+
+        function resizeRunnerCanvas() {
+            if (!runnerCanvas) return;
+            const parent = runnerCanvas.parentElement;
+            runnerCanvas.width = parent.clientWidth;
+            runnerCanvas.height = parent.clientHeight || 280;
+        }
+
+        function handleRunnerKeyDown(e) {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                triggerRunnerJump();
+            }
+        }
+
+        function triggerRunnerJump() {
+            if (!runnerState.player) return;
+            if (runnerState.player.grounded) {
+                runnerState.player.vy = -12; // Impulso vertical
+                runnerState.player.grounded = false;
+                playSound('jump');
+            }
+        }
+
+        function resetRunnerState() {
+            const lvl = levelData[player.currentLevel];
+            
+            // Elegimos una palabra objetivo de este nivel
+            const currentItem = lvl.items[Math.floor(Math.random() * lvl.items.length)];
+            runnerState.targetItem = currentItem;
+
+            // Mostrar la misión a Willy
+            document.getElementById('runner-mission-text').innerHTML = `Atrapa la palabra para: <span class="text-yellow-400 font-extrabold uppercase bg-yellow-400/10 px-2 py-1 rounded border border-yellow-400/30">${currentItem.translation}</span>`;
+
+            // Configuración del jugador estilo cubo
+            runnerState.player = {
+                x: 100,
+                y: runnerCanvas.height - 80,
+                width: 40,
+                height: 40,
+                vy: 0,
+                gravity: 0.6,
+                grounded: true,
+                rotation: 0
+            };
+
+            runnerState.obstacles = [];
+            runnerState.floatingWords = [];
+            runnerState.gameSpeed = 4;
+            runnerState.score = 0;
+            runnerState.isGameOver = false;
+            runnerState.spawnTimer = 0;
+            runnerState.wordsSpawnTimer = 0;
+            runnerState.floorY = runnerCanvas.height - 40;
+
+            // Generar palabras flotantes iniciales de manera segura
+            spawnFloatingWords();
+        }
+
+        function spawnFloatingWords() {
+            const lvl = levelData[player.currentLevel];
+            
+            // Queremos generar dos opciones flotantes: Una correcta y una incorrecta
+            const correctText = runnerState.targetItem.word;
+            
+            // Buscar una incorrecta del mismo nivel
+            let incorrectText = "";
+            const incorrectCandidates = lvl.items.filter(i => i.word !== correctText);
+            if (incorrectCandidates.length > 0) {
+                incorrectText = incorrectCandidates[Math.floor(Math.random() * incorrectCandidates.length)].word;
+            } else {
+                incorrectText = "NoCorrect";
+            }
+
+            // Crear los dos bloques de palabras flotantes
+            const words = [
+                { text: correctText, isCorrect: true },
+                { text: incorrectText, isCorrect: false }
+            ];
+
+            // Revolver posiciones
+            words.sort(() => Math.random() - 0.5);
+
+            words.forEach((w, index) => {
+                runnerState.floatingWords.push({
+                    x: runnerCanvas.width + (index * 160) + 200,
+                    y: runnerCanvas.height - 120 - (Math.random() * 40),
+                    text: w.text,
+                    isCorrect: w.isCorrect,
+                    width: 80,
+                    height: 35,
+                    collected: false
+                });
+            });
+        }
+
+        function spawnObstacle() {
+            // Obstáculos geométricos neon (triángulos de picos tipo Geometry Dash)
+            runnerState.obstacles.push({
+                x: runnerCanvas.width + 50,
+                y: runnerState.floorY - 30,
+                width: 30,
+                height: 30,
+                color: "#ff007f"
+            });
+        }
+
+        function startRunnerLoop() {
+            if (runnerAnimationId) cancelAnimationFrame(runnerAnimationId);
+            
+            function loop() {
+                updateRunner();
+                drawRunner();
+                if (!runnerState.isGameOver) {
+                    runnerAnimationId = requestAnimationFrame(loop);
+                }
+            }
+            runnerAnimationId = requestAnimationFrame(loop);
+        }
+
+        function updateRunner() {
+            const p = runnerState.player;
+
+            // 1. Gravedad y posición del Willy Cubo
+            p.vy += p.gravity;
+            p.y += p.vy;
+
+            if (p.y >= runnerState.floorY - p.height) {
+                p.y = runnerState.floorY - p.height;
+                p.vy = 0;
+                p.grounded = true;
+                // Ajustar rotación al caer al piso
+                p.rotation = Math.round(p.rotation / 90) * 90;
+            } else {
+                // Rotar en el aire como Geometry Dash
+                p.rotation += 4;
+            }
+
+            // 2. Spawn de obstáculos periódicos
+            runnerState.spawnTimer++;
+            if (runnerState.spawnTimer > 110) {
+                spawnObstacle();
+                runnerState.spawnTimer = 0;
+            }
+
+            // 3. Control de palabras flotantes
+            runnerState.wordsSpawnTimer++;
+            if (runnerState.wordsSpawnTimer > 180) {
+                spawnFloatingWords();
+                runnerState.wordsSpawnTimer = 0;
+            }
+
+            // 4. Mover y colisionar obstáculos
+            runnerState.obstacles.forEach(obs => {
+                obs.x -= runnerState.gameSpeed;
+
+                // Colisión con Willy (Cubo)
+                if (rectCollide(p, obs)) {
+                    triggerRunnerCrash();
+                }
+            });
+
+            // 5. Mover y colisionar palabras flotantes
+            runnerState.floatingWords.forEach(word => {
+                word.x -= runnerState.gameSpeed;
+
+                if (!word.collected && rectCollide(p, word)) {
+                    word.collected = true;
+                    if (word.isCorrect) {
+                        player.score += 50;
+                        document.getElementById('gameplay-score').textContent = player.score;
+                        triggerInstantFeedback(true, "¡EXCELENTE!", `Atrapaste: ${word.text}`, "⚡");
+                        
+                        // Siguiente palabra objetivo
+                        setTimeout(() => {
+                            resetRunnerState();
+                        }, 1200);
+
+                    } else {
+                        loseLife();
+                        triggerInstantFeedback(false, "¡UY NO!", `¡Esa palabra no era!`, "💔");
+                        // Reset simple para cambiar la palabra objetivo
+                        resetRunnerState();
+                    }
+                }
+            });
+
+            // Limpiar objetos fuera de la pantalla para rendimiento
+            runnerState.obstacles = runnerState.obstacles.filter(obs => obs.x > -50);
+            runnerState.floatingWords = runnerState.floatingWords.filter(w => w.x > -150);
+        }
+
+        function rectCollide(r1, r2) {
+            return r1.x < r2.x + r2.width &&
+                   r1.x + r1.width > r2.x &&
+                   r1.y < r2.y + r2.height &&
+                   r1.y + r1.height > r2.y;
+        }
+
+        function triggerRunnerCrash() {
+            runnerState.isGameOver = true;
+            loseLife();
+            
+            // Mostrar menú interno de Game Over en el Runner
+            const overlay = document.getElementById('runner-overlay');
+            document.getElementById('runner-overlay-title').textContent = "💥 ¡CRASH!";
+            document.getElementById('runner-overlay-desc').textContent = "¡Chocaste con un pico espacial! Pero no te rindas, vuelve a intentar.";
+            overlay.classList.remove('hidden');
+        }
+
+        function restartRunnerGame() {
+            playSound('click');
+            document.getElementById('runner-overlay').classList.add('hidden');
+            resetRunnerState();
+            startRunnerLoop();
+        }
+
+        function stopRunnerEngine() {
+            if (runnerAnimationId) cancelAnimationFrame(runnerAnimationId);
+            window.removeEventListener('resize', resizeRunnerCanvas);
+            window.removeEventListener('keydown', handleRunnerKeyDown);
+        }
+
+        // --- RENDERIZACIÓN GRÁFICA DEL CANVAS ---
+        function drawRunner() {
+            if (!runnerCtx) return;
+            const w = runnerCanvas.width;
+            const h = runnerCanvas.height;
+
+            // Limpiar fondo
+            runnerCtx.fillStyle = "#08090f";
+            runnerCtx.fillRect(0, 0, w, h);
+
+            // Dibujar fondo de montañas / cuadrículas de fondo simples en neon
+            runnerCtx.strokeStyle = "rgba(0, 240, 255, 0.05)";
+            runnerCtx.lineWidth = 2;
+            for (let x = 0; x < w; x += 40) {
+                runnerCtx.beginPath();
+                runnerCtx.moveTo(x - (runnerState.spawnTimer % 40), 0);
+                runnerCtx.lineTo(x - (runnerState.spawnTimer % 40), h);
+                runnerCtx.stroke();
+            }
+
+            // Dibujar el suelo con brillo Neon
+            runnerCtx.fillStyle = "#0c0d14";
+            runnerCtx.fillRect(0, runnerState.floorY, w, h - runnerState.floorY);
+
+            // Línea neon brillante superior del suelo
+            runnerCtx.strokeStyle = "#00f0ff";
+            runnerCtx.shadowColor = "#00f0ff";
+            runnerCtx.shadowBlur = 15;
+            runnerCtx.lineWidth = 4;
+            runnerCtx.beginPath();
+            runnerCtx.moveTo(0, runnerState.floorY);
+            runnerCtx.lineTo(w, runnerState.floorY);
+            runnerCtx.stroke();
+            runnerCtx.shadowBlur = 0; // Reset sombra
+
+            // Dibujar obstáculos (Picos de neon rosa)
+            runnerState.obstacles.forEach(obs => {
+                runnerCtx.fillStyle = obs.color;
+                runnerCtx.shadowColor = obs.color;
+                runnerCtx.shadowBlur = 10;
+                runnerCtx.beginPath();
+                runnerCtx.moveTo(obs.x, obs.y + obs.height);
+                runnerCtx.lineTo(obs.x + obs.width / 2, obs.y);
+                runnerCtx.lineTo(obs.x + obs.width, obs.y + obs.height);
+                runnerCtx.closePath();
+                runnerCtx.fill();
+                runnerCtx.shadowBlur = 0;
+            });
+
+            // Dibujar Palabras Flotantes (Capsulas Neon)
+            runnerState.floatingWords.forEach(word => {
+                if (word.collected) return;
+
+                // Fondo de la capsula
+                runnerCtx.fillStyle = "rgba(57, 255, 20, 0.1)";
+                runnerCtx.strokeStyle = "#39ff14";
+                runnerCtx.shadowColor = "#39ff14";
+                runnerCtx.shadowBlur = 8;
+                runnerCtx.lineWidth = 2;
+
+                // Dibujar cápsula con esquinas redondeadas
+                const r = 10;
+                runnerCtx.beginPath();
+                runnerCtx.roundRect(word.x, word.y, word.width, word.height, r);
+                runnerCtx.fill();
+                runnerCtx.stroke();
+
+                // Texto adentro
+                runnerCtx.shadowBlur = 0;
+                runnerCtx.fillStyle = "#ffffff";
+                runnerCtx.font = "bold 13px 'Fredoka One', cursive";
+                runnerCtx.textAlign = "center";
+                runnerCtx.textBaseline = "middle";
+                runnerCtx.fillText(word.text, word.x + word.width / 2, word.y + word.height / 2);
+            });
+
+            // Dibujar al Willy Cubo
+            const p = runnerState.player;
+            runnerCtx.save();
+            runnerCtx.translate(p.x + p.width / 2, p.y + p.height / 2);
+            runnerCtx.rotate((p.rotation * Math.PI) / 180);
+
+            // Cuerpo del cubo degradado con borde blanco brillante
+            const gradient = runnerCtx.createLinearGradient(-p.width/2, -p.height/2, p.width/2, p.height/2);
+            gradient.addColorStop(0, '#00f0ff');
+            gradient.addColorStop(1, '#ff007f');
+
+            runnerCtx.fillStyle = gradient;
+            runnerCtx.shadowColor = "#00f0ff";
+            runnerCtx.shadowBlur = 15;
+            
+            // Cubo
+            runnerCtx.beginPath();
+            runnerCtx.roundRect(-p.width / 2, -p.height / 2, p.width, p.height, 8);
+            runnerCtx.fill();
+
+            // Bordes brillantes
+            runnerCtx.strokeStyle = "#ffffff";
+            runnerCtx.lineWidth = 3;
+            runnerCtx.stroke();
+            runnerCtx.shadowBlur = 0;
+
+            // Ojos divertidos estilo Geometry Dash
+            runnerCtx.fillStyle = "#ffffff";
+            runnerCtx.beginPath();
+            runnerCtx.arc(-8, -6, 5, 0, Math.PI * 2);
+            runnerCtx.arc(8, -6, 5, 0, Math.PI * 2);
+            runnerCtx.fill();
+
+            runnerCtx.fillStyle = "#000000";
+            runnerCtx.beginPath();
+            runnerCtx.arc(-8, -5, 2, 0, Math.PI * 2);
+            runnerCtx.arc(8, -5, 2, 0, Math.PI * 2);
+            runnerCtx.fill();
+
+            // Sonrisa
+            runnerCtx.strokeStyle = "#ffffff";
+            runnerCtx.lineWidth = 2.5;
+            runnerCtx.beginPath();
+            runnerCtx.arc(0, 5, 6, 0, Math.PI);
+            runnerCtx.stroke();
+
+            runnerCtx.restore();
+        }
+
+
+        // --- PROCESO DE COMPLETAR NIVEL / JUEGO ---
+        function completeGameMode() {
+            playSound('win');
+            stopRunnerEngine();
+
+            // Desbloquear el siguiente nivel si corresponde
+            if (player.currentLevel === player.unlockedLevel && player.unlockedLevel < 7) {
+                player.unlockedLevel++;
+            }
+
+            // Preparar estadísticas del resumen
+            document.getElementById('reward-pts').textContent = `+${player.score} PTS`;
+            addStars(Math.ceil(player.score / 10));
+
+            showScreen('screen-rewards');
+        }
+
+
+        // --- INICIALIZACIÓN AUTOMÁTICA AL CARGAR ---
+        window.onload = function() {
+            loadProgress();
+            
+            // Generar partículas ambientales dinámicas para darle más dinamismo visual
+            const ambient = document.getElementById('ambient-particles');
+            for (let i = 0; i < 15; i++) {
+                const item = document.createElement('div');
+                item.className = "absolute bg-cyan-500/10 rounded-full pointer-events-none";
+                const size = Math.random() * 60 + 20;
+                item.style.width = size + 'px';
+                item.style.height = size + 'px';
+                item.style.left = Math.random() * 100 + 'vw';
+                item.style.top = Math.random() * 100 + 'vh';
+                item.style.animation = `bounceWilly ${Math.random() * 6 + 4}s ease-in-out infinite alternate`;
+                ambient.appendChild(item);
+            }
+        };
+    </script>
+</body>
+</html>
